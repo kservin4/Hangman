@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hangman</title>
+    <style>
+        #puzzle {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 24px;
+        }
+        #failures, #output, #best_score {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="puzzle">
+        Puzzle goes here
+    </div>
+
+    <br> 
+
+    <input id="guess_box" type="text" placeholder="Enter a letter or guess full word">
+    <button id="guess_button">Make Guess</button>
+    <button id="reset_best_score">Reset Best Score</button>
+
+    <br>
+
+    <div id="failures">
+        Fails: <span id="fail_count">0</span> / <span id="fail_max">5</span>
+    </div>
+
+    <div id="best_score">
+        Best Score: <span id="best_score_value">None</span>
+    </div>
+
+    <br>
+
+    <div id="output" style="border: 1px solid black; padding: 10px;">
+        Output
+    </div>
+</body>
+</html>
+<script>
+    const puzzles = ["this is a puzzle", "hangman is fun", "javascript coding"];
+    let my_puzzle = puzzles[Math.floor(Math.random() * puzzles.length)];
+    let current_known = my_puzzle.replace(/[a-zA-Z]/g, '-');
+    let fails = 0;
+    const max_fails = 5;
+    let bestScore = localStorage.getItem('bestScore') ? parseInt(localStorage.getItem('bestScore')) : null;
+
+    document.getElementById("fail_max").innerText = max_fails;
+    document.getElementById("puzzle").innerText = current_known;
+    updateBestScoreDisplay();
+
+    document.getElementById("guess_button").addEventListener("click", my_guess);
+    document.getElementById("guess_box").addEventListener("keypress", function (e) {
+        if (e.key === 'Enter') my_guess();
+    });
+    document.getElementById("reset_best_score").addEventListener("click", resetBestScore);
+
+    function my_guess() {
+        const guess = document.getElementById("guess_box").value.trim().toLowerCase();
+        if (!guess || fails >= max_fails || my_puzzle === current_known) return;
+
+        document.getElementById("guess_box").value = ""; // clear input box after each guess
+
+        if (guess.length > 1) {
+            // Guess full puzzle
+            if (guess === my_puzzle) {
+                current_known = my_puzzle;
+                winGame();
+            } else {
+                fail_guess(guess);
+            }
+        } else {
+            // Guess single letter
+            if (my_puzzle.includes(guess)) {
+                let new_known = "";
+                for (let i = 0; i < my_puzzle.length; i++) {
+                    new_known += my_puzzle[i] === guess ? guess : current_known[i];
+                }
+                current_known = new_known;
+                document.getElementById("puzzle").innerText = current_known;
+
+                if (current_known === my_puzzle) winGame();
+            } else {
+                fail_guess(guess);
+            }
+        }
+    }
+
+    function fail_guess(guess) {
+        fails++;
+        document.getElementById("fail_count").innerText = fails;
+        document.getElementById("output").innerHTML += `<br>${guess} is incorrect.`;
+
+        if (fails >= max_fails) {
+            document.getElementById("output").innerHTML += `<br>You've lost! The correct answer was: "${my_puzzle}".`;
+        }
+    }
+
+    function winGame() {
+        document.getElementById("puzzle").innerText = current_known;
+        document.getElementById("output").innerHTML += `<br><span style='color: green'>Congratulations! You've solved the puzzle!</span>`;
+        updateBestScore();
+    }
+
+    function updateBestScore() {
+        if (bestScore === null || fails < bestScore) {
+            bestScore = fails;
+            localStorage.setItem('bestScore', bestScore);
+            document.getElementById("output").innerHTML += `<br>New best score: ${fails} fails!`;
+            updateBestScoreDisplay();
+        }
+    }
+
+    function updateBestScoreDisplay() {
+        document.getElementById("best_score_value").innerText = bestScore !== null ? bestScore : 'None';
+    }
+
+    function resetBestScore() {
+        localStorage.removeItem('bestScore');
+        bestScore = null;
+        updateBestScoreDisplay();
+        document.getElementById("output").innerHTML += "<br>Best score has been reset.";
+    }
+
+</script>
